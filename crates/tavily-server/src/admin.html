@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Tavily 代理 · 统一管理控制台</title>
+    <style>
+        :root {
+            --primary: #0f9b8e;
+            --primary-dark: #1a6a8f;
+            --accent: #2980b9;
+            --bg: #f4f7f9;
+            --surface: #ffffff;
+            --text-main: #2c3e50;
+            --text-sub: #7f8c8d;
+            --border: #e2e8f0;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --success: #27ae60;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部导航 */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header-badge {
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .admin-info {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* 主体布局 */
+        main {
+            flex: 1;
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* 登录卡片 */
+        #loginOverlay {
+            display: flex;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(6px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .login-card h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: var(--primary-dark);
+        }
+
+        .login-card p {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 24px;
+        }
+
+        .login-card input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 15px;
+            margin-bottom: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .login-card input:focus {
+            border-color: var(--primary);
+        }
+
+        .login-card button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .login-card button:hover {
+            opacity: 0.92;
+        }
+
+        .login-err {
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        /* 统计卡片区 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+
+        /* 操作与工具栏 */
+        .toolbar {
+            background: var(--surface);
+            border-radius: 12px 12px 0 0;
+            padding: 18px 20px;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 480px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 9px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+        }
+
+        .search-box select {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        /* 表格区域 */
+        .table-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0 0 12px 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+            text-align: left;
+        }
+
+        thead {
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            padding: 14px 16px;
+            font-weight: 600;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .token-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .masked-key {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: all;
+        }
+
+        .masked-key:hover {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        /* 进度条 */
+        .quota-cell {
+            min-width: 160px;
+        }
+
+        .quota-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+            color: #64748b;
+        }
+
+        .progress-track {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        .progress-bar.warn {
+            background: var(--warning);
+        }
+
+        .progress-bar.danger {
+            background: var(--danger);
+        }
+
+        /* 徽标状态 */
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .badge-normal { background: #e2fbe8; color: #166534; border: 1px solid #bbf7d0; }
+        .badge-jailed { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-locked { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .badge-exempt { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+        .badge-filter { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+
+        /* 行操作按钮 */
+        .action-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-action {
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--text-main);
+            transition: all 0.15s;
+        }
+
+        .btn-action:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .btn-action.unban {
+            color: var(--warning);
+            border-color: #fde68a;
+            background: #fffbeb;
+        }
+
+        .btn-action.unban:hover {
+            background: #fef3c7;
+        }
+
+        .btn-action.delete {
+            color: var(--danger);
+        }
+
+        .btn-action.delete:hover {
+            border-color: #fecaca;
+            background: #fee2e2;
+        }
+
+        /* 弹窗/模态框 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 17px;
+            color: #1e293b;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #334155;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .input-hint {
+            font-size: 11.5px;
+            color: var(--text-sub);
+            margin-top: 4px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            padding: 10px 14px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-cancel {
+            padding: 9px 16px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* 成功展示一次性 Key 的弹窗 */
+        .key-created-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .key-display {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 14px;
+            font-weight: 600;
+            color: #166534;
+            word-break: break-all;
+            margin: 8px 0;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px dashed #86efac;
+        }
+
+        .copy-cmd-box {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 10px;
+            position: relative;
+            word-break: break-all;
+        }
+
+        .copy-cmd-btn {
+            position: absolute;
+            top: 8px; right: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-title">
+            <h1>🛡️ Tavily 代理 · 统一管理控制台</h1>
+            <span class="header-badge" id="serviceBadge">Admin Port: 3457</span>
+        </div>
+        <div class="header-actions">
+            <span class="admin-info" id="adminInfo">管理员已鉴权</span>
+            <button class="btn-logout" onclick="logout()">退出登录</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- 统计面板 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="label">Token 总数</span>
+                <span class="value" id="statTotalTokens">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="label">30 天总计调用量</span>
+                <span class="value" id="statTotalUsage">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="label">活跃调用 Token</span>
+                <span class="value" id="statActiveTokens">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="label">惩罚/关押状态</span>
+                <span class="value" id="statJailedTokens">-</span>
+            </div>
+        </div>
+
+        <!-- 列表与工具栏 -->
+        <div class="toolbar">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="按使用者名称或 Token 检索..." oninput="filterTokens()">
+                <select id="statusFilter" onchange="filterTokens()">
+                    <option value="all">全部状态</option>
+                    <option value="normal">仅正常</option>
+                    <option value="jailed">关押中</option>
+                    <option value="locked">已锁定</option>
+                </select>
+            </div>
+            <button class="btn-primary" onclick="openCreateModal()">
+                <span>＋</span> 新增 Token
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>使用者</th>
+                        <th>Token 凭证 (点击复制)</th>
+                        <th>月度配额进度 (已用 / 上限)</th>
+                        <th>RPM / 并发</th>
+                        <th>内容审查</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="tokenTableBody">
+                    <tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 32px;">载入中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- 登录浮层 -->
+    <div id="loginOverlay">
+        <div class="login-card">
+            <h2>管理员身份认证</h2>
+            <p>请输入在 config.toml 中配置的 admin_key 访问控制台</p>
+            <input type="password" id="adminKeyInput" placeholder="输入 Admin Key" autocomplete="off" onkeydown="if(event.key==='Enter') doLogin()">
+            <button onclick="doLogin()">验证并进入</button>
+            <div class="login-err" id="loginErr">Admin Key 无效或未提供</div>
+        </div>
+    </div>
+
+    <!-- 新增 Token 弹窗 -->
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>新建 Proxy Token</h3>
+                <button class="modal-close" onclick="closeModal('createModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>使用者名称 (Name) *</label>
+                    <input type="text" id="newName" placeholder="例如：alice, dev-agent, ccm">
+                </div>
+                <div class="form-group">
+                    <label>自定义 Token (选填，留空将自动生成标准 tvly 随机凭证)</label>
+                    <div class="input-row">
+                        <input type="text" id="newKey" placeholder="留空自动生成">
+                        <button type="button" class="btn-secondary" onclick="generateRandomKeyInput()">🎲 随机生成</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>月度请求上限 (30 天配额，留空为不限)</label>
+                    <input type="number" id="newLimit" placeholder="例如 50000">
+                </div>
+                <div class="form-group">
+                    <label>RPM 速率限制 (每分钟最大请求数，留空为不限)</label>
+                    <input type="number" id="newRpm" placeholder="例如 60">
+                </div>
+                <div class="form-group">
+                    <label>最大并发数限制 (并发飞行请求上限，留空为不限)</label>
+                    <input type="number" id="newConcurrency" placeholder="例如 5">
+                </div>
+                <div class="form-group">
+                    <label>内容安全审查规则</label>
+                    <select id="newFilter">
+                        <option value="exempt">免审直连 (filter = [])</option>
+                        <option value="default" selected>继承全局审查规则</option>
+                        <option value="jev">指定审查规则 (filter = ["jev"])</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('createModal')">取消</button>
+                <button class="btn-primary" onclick="submitCreateToken()">确认创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建成功展示弹窗 -->
+    <div class="modal-overlay" id="createdSuccessModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>✅ Token 创建成功</h3>
+                <button class="modal-close" onclick="closeModal('createdSuccessModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 13.5px; color: #475569;">该凭证已持久化写入配置文件并完成热重载。<strong>完整 Token 仅展示一次</strong>，请立即保存：</p>
+                <div class="key-created-box">
+                    <div style="font-size: 12px; color: #166534; font-weight: 600;">Token 凭证：</div>
+                    <div class="key-display" id="createdKeyText"></div>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>一键 Agent 接入命令：</label>
+                    <div class="copy-cmd-box" id="createdCmdBox">
+                        <button class="copy-cmd-btn" onclick="copyCreatedCmd(this)">复制</button>
+                        <span id="createdCmdText"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" onclick="closeModal('createdSuccessModal'); loadTokens();">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑 Token 弹窗 -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>编辑 Token 配置</h3>
+                <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editOriginalTarget">
+                <div class="form-group">
+                    <label>使用者名称 (Name)</label>
+                    <input type="text" id="editName">
+                </div>
+                <div class="form-group">
+                    <label>月度请求上限 (留空为不限)</label>
+                    <input type="number" id="editLimit" placeholder="留空为不设上限">
+                </div>
+                <div class="form-group">
+                    <label>RPM 速率限制 (留空为不限)</label>
+                    <input type="number" id="editRpm" placeholder="留空为不设限">
+                </div>
+                <div class="form-group">
+                    <label>最大并发限制 (留空为不限)</label>
+                    <input type="number" id="editConcurrency" placeholder="留空为不设限">
+                </div>
+                <div class="form-group">
+                    <label>内容安全审查规则</label>
+                    <select id="editFilter">
+                        <option value="exempt">免审直连 (filter = [])</option>
+                        <option value="default">继承全局审查规则</option>
+                        <option value="jev">指定审查规则 (filter = ["jev"])</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeModal('editModal')">取消</button>
+                <button class="btn-primary" onclick="submitEditToken()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allTokens = [];
+        const ADMIN_API_BASE = '/admin';
+
+        function getAdminKey() {
+            return sessionStorage.getItem('tavily_admin_key') || '';
+        }
+
+        function setAdminKey(key) {
+            sessionStorage.setItem('tavily_admin_key', key);
+        }
+
+        function getAuthHeaders() {
+            const key = getAdminKey();
+            const headers = {
+                'X-Tavily-Admin': '1',
+                'Content-Type': 'application/json'
+            };
+            if (key) {
+                headers['Authorization'] = `Bearer ${key}`;
+            }
+            return headers;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const key = getAdminKey();
+            if (key) {
+                document.getElementById('loginOverlay').style.display = 'none';
+                loadTokens();
+            } else {
+                document.getElementById('loginOverlay').style.display = 'flex';
+                document.getElementById('adminKeyInput').focus();
+            }
+        });
+
+        async function doLogin() {
+            const key = document.getElementById('adminKeyInput').value.trim();
+            const errEl = document.getElementById('loginErr');
+            errEl.style.display = 'none';
+
+            if (!key) {
+                errEl.textContent = '请输入 Admin Key';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens`, {
+                    headers: {
+                        'X-Tavily-Admin': '1',
+                        'Authorization': `Bearer ${key}`
+                    }
+                });
+
+                if (resp.status === 401) {
+                    throw new Error('Admin Key 错误，拒绝访问（401）');
+                }
+                if (!resp.ok) {
+                    throw new Error(`连接失败（HTTP ${resp.status}）`);
+                }
+
+                setAdminKey(key);
+                document.getElementById('loginOverlay').style.display = 'none';
+                const data = await resp.json();
+                renderReport(data);
+            } catch (e) {
+                errEl.textContent = e.message || String(e);
+                errEl.style.display = 'block';
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('tavily_admin_key');
+            location.reload();
+        }
+
+        async function loadTokens() {
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens`, {
+                    headers: getAuthHeaders()
+                });
+                if (resp.status === 401) {
+                    logout();
+                    return;
+                }
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                renderReport(data);
+            } catch (e) {
+                alert(`获取 Token 列表失败: ${e.message}`);
+            }
+        }
+
+        function renderReport(report) {
+            allTokens = report.tokens || [];
+            updateStats(allTokens);
+            renderTable(allTokens);
+        }
+
+        function updateStats(tokens) {
+            document.getElementById('statTotalTokens').textContent = tokens.length.toLocaleString();
+            const totalUsage = tokens.reduce((acc, t) => acc + (t.settled_usage_30d || 0), 0);
+            document.getElementById('statTotalUsage').textContent = totalUsage.toLocaleString();
+            const activeCount = tokens.filter(t => (t.settled_usage_30d || 0) > 0).length;
+            document.getElementById('statActiveTokens').textContent = activeCount.toLocaleString();
+            const jailedCount = tokens.filter(t => t.penalty && t.penalty.status !== 'normal').length;
+            const jailedEl = document.getElementById('statJailedTokens');
+            jailedEl.textContent = jailedCount.toLocaleString();
+            jailedEl.style.color = jailedCount > 0 ? 'var(--danger)' : 'var(--primary-dark)';
+        }
+
+        function renderTable(tokens) {
+            const tbody = document.getElementById('tokenTableBody');
+            if (tokens.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 32px;">暂无匹配的 Token</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = tokens.map(t => {
+                const used = t.settled_usage_30d || 0;
+                const limit = t.limit_30d;
+                let pct = 0;
+                let barClass = 'progress-bar';
+                if (limit && limit > 0) {
+                    pct = Math.min(100, Math.round((used / limit) * 100));
+                    if (pct >= 90) barClass += ' danger';
+                    else if (pct >= 70) barClass += ' warn';
+                }
+
+                // 审查规则
+                let filterBadge = '';
+                if (t.filter_route.includes('skip')) {
+                    filterBadge = '<span class="badge badge-exempt">免审直连</span>';
+                } else if (t.filter_route.includes('default')) {
+                    filterBadge = '<span class="badge badge-filter">默认审查</span>';
+                } else {
+                    filterBadge = `<span class="badge badge-filter">${t.filter_route}</span>`;
+                }
+
+                // 状态徽标
+                const p = t.penalty || { status: 'normal' };
+                let statusBadge = '<span class="badge badge-normal">正常</span>';
+                let isJailed = false;
+                if (p.status === 'jailed') {
+                    isJailed = true;
+                    statusBadge = `<span class="badge badge-jailed">关押中 (${p.unlock_in_secs ? p.unlock_in_secs + 's' : 'Lv.' + p.escalation_level})</span>`;
+                } else if (p.status === 'locked') {
+                    statusBadge = '<span class="badge badge-locked">永久锁定</span>';
+                }
+
+                const rpmText = t.rpm ? `${t.rpm} RPM` : '无限制';
+                const concText = t.max_concurrency ? `并发 ${t.max_concurrency}` : '并发不限';
+
+                return `
+                    <tr>
+                        <td><div class="token-name">${escapeHtml(t.name)}</div></td>
+                        <td><span class="masked-key" title="点击复制" onclick="copyText('${t.token_key}')">${escapeHtml(t.token_key)}</span></td>
+                        <td class="quota-cell">
+                            <div class="quota-text">
+                                <span>${used.toLocaleString()}</span>
+                                <span>${limit ? limit.toLocaleString() : '不设限'}</span>
+                            </div>
+                            <div class="progress-track"><div class="${barClass}" style="width: ${limit ? pct : 0}%"></div></div>
+                        </td>
+                        <td><div style="font-size: 13px; font-weight: 500;">${rpmText}</div><div style="font-size: 11px; color: #888;">${concText}</div></td>
+                        <td>${filterBadge}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <div class="action-group">
+                                <button class="btn-action" onclick="openEditModal('${escapeHtml(t.name)}')">编辑</button>
+                                ${isJailed ? `<button class="btn-action unban" onclick="unbanToken('${escapeHtml(t.name)}')">解封</button>` : ''}
+                                <button class="btn-action delete" onclick="deleteToken('${escapeHtml(t.name)}')">删除</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterTokens() {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const sf = document.getElementById('statusFilter').value;
+
+            const filtered = allTokens.filter(t => {
+                const matchQ = (t.name || '').toLowerCase().includes(q) || (t.token_key || '').toLowerCase().includes(q);
+                if (!matchQ) return false;
+
+                const status = (t.penalty && t.penalty.status) ? t.penalty.status : 'normal';
+                if (sf === 'all') return true;
+                return status === sf;
+            });
+
+            renderTable(filtered);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function generateRandomKeyInput() {
+            const chars = 'abcdef0123456789';
+            let str = '';
+            for (let i = 0; i < 32; i++) {
+                str += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('newKey').value = `tvly-${str}`;
+        }
+
+        function openCreateModal() {
+            document.getElementById('newName').value = '';
+            document.getElementById('newKey').value = '';
+            document.getElementById('newLimit').value = '';
+            document.getElementById('newRpm').value = '';
+            document.getElementById('newConcurrency').value = '';
+            document.getElementById('newFilter').value = 'default';
+            openModal('createModal');
+            document.getElementById('newName').focus();
+        }
+
+        async function submitCreateToken() {
+            const name = document.getElementById('newName').value.trim();
+            if (!name) {
+                alert('请输入使用者名称');
+                return;
+            }
+
+            const key = document.getElementById('newKey').value.trim() || undefined;
+            const limit = document.getElementById('newLimit').value.trim() ? parseInt(document.getElementById('newLimit').value) : null;
+            const rpm = document.getElementById('newRpm').value.trim() ? parseInt(document.getElementById('newRpm').value) : null;
+            const concurrency = document.getElementById('newConcurrency').value.trim() ? parseInt(document.getElementById('newConcurrency').value) : null;
+            const filterVal = document.getElementById('newFilter').value;
+
+            let filter = undefined;
+            if (filterVal === 'exempt') filter = [];
+            else if (filterVal === 'jev') filter = ['jev'];
+
+            const payload = {
+                name,
+                key,
+                max_requests_per_month: limit,
+                rpm,
+                max_concurrency: concurrency,
+                filter
+            };
+
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(payload)
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+                }
+
+                const resData = await resp.json();
+                closeModal('createModal');
+
+                const createdKey = resData?.token?.key || '(未知)';
+                document.getElementById('createdKeyText').textContent = createdKey;
+                document.getElementById('createdCmdText').textContent = `export TAVILY_API_KEY="${createdKey}" && export TAVILY_API_BASE_URL="https://your-proxy.example.com"`;
+                openModal('createdSuccessModal');
+            } catch (e) {
+                alert(`创建失败: ${e.message}`);
+            }
+        }
+
+        function copyCreatedCmd(btn) {
+            const text = document.getElementById('createdCmdText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const old = btn.textContent;
+                btn.textContent = '已复制';
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            });
+        }
+
+        function openEditModal(name) {
+            const token = allTokens.find(t => t.name === name);
+            if (!token) return;
+
+            document.getElementById('editOriginalTarget').value = name;
+            document.getElementById('editName').value = token.name;
+            document.getElementById('editLimit').value = token.limit_30d ?? '';
+            document.getElementById('editRpm').value = token.rpm ?? '';
+            document.getElementById('editConcurrency').value = token.max_concurrency ?? '';
+
+            if (token.filter_route.includes('skip')) {
+                document.getElementById('editFilter').value = 'exempt';
+            } else if (token.filter_route.includes('default')) {
+                document.getElementById('editFilter').value = 'default';
+            } else {
+                document.getElementById('editFilter').value = 'jev';
+            }
+
+            openModal('editModal');
+        }
+
+        async function submitEditToken() {
+            const originalTarget = document.getElementById('editOriginalTarget').value;
+            const name = document.getElementById('editName').value.trim();
+            const limitStr = document.getElementById('editLimit').value.trim();
+            const rpmStr = document.getElementById('editRpm').value.trim();
+            const concStr = document.getElementById('editConcurrency').value.trim();
+            const filterVal = document.getElementById('editFilter').value;
+
+            const payload = {};
+            if (name) payload.name = name;
+            payload.max_requests_per_month = limitStr ? parseInt(limitStr) : null;
+            payload.rpm = rpmStr ? parseInt(rpmStr) : null;
+            payload.max_concurrency = concStr ? parseInt(concStr) : null;
+
+            if (filterVal === 'exempt') payload.filter = [];
+            else if (filterVal === 'default') payload.filter = null;
+            else if (filterVal === 'jev') payload.filter = ['jev'];
+
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens/${encodeURIComponent(originalTarget)}`, {
+                    method: 'PATCH',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(payload)
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+                }
+
+                closeModal('editModal');
+                loadTokens();
+            } catch (e) {
+                alert(`更新失败: ${e.message}`);
+            }
+        }
+
+        async function deleteToken(name) {
+            if (!confirm(`确定要永久删除 Token [${name}] 吗？此操作将立即从配置文件移除并热重载。`)) {
+                return;
+            }
+
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens/${encodeURIComponent(name)}`, {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+                }
+
+                loadTokens();
+            } catch (e) {
+                alert(`删除失败: ${e.message}`);
+            }
+        }
+
+        async function unbanToken(name) {
+            if (!confirm(`确定赦免解封 Token [${name}] 吗？`)) {
+                return;
+            }
+
+            try {
+                const resp = await fetch(`${ADMIN_API_BASE}/tokens/${encodeURIComponent(name)}/unban`, {
+                    method: 'POST',
+                    headers: getAuthHeaders()
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+                }
+
+                loadTokens();
+            } catch (e) {
+                alert(`解封失败: ${e.message}`);
+            }
+        }
+
+        function copyText(txt) {
+            navigator.clipboard.writeText(txt).then(() => {
+                alert(`已复制: ${txt}`);
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>

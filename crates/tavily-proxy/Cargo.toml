@@ -1,0 +1,18 @@
+[package]
+name = "tavily-proxy"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "tavily-proxy"
+path = "src/main.rs"
+
+[dependencies]
+tavily-core = { path = "../tavily-core" }
+tavily-server = { path = "../tavily-server" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+axum = { workspace = true }
